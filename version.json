@@ -1,5 +1,7 @@
 {
-  "versionCode": 110,
-  "versionName": "0.38.0",
-  "apkUrl": "https://github.com/navya-kruti/udaan-releases/releases/download/v0.38.0/Udaan-Flight-Simulator-v0.38.0.apk"
+  "versionCode": 111,
+  "versionName": "0.39.0",
+  "apkUrl": "https://github.com/navya-kruti/udaan-releases/releases/download/v0.39.0/Udaan-Flight-Simulator-v0.39.0.apk",
+  "size": 141893612,
+  "sha256": "539aa88f490657c7369be5051d9aea848006e79d9caf5c24c717e65046909cfb"
 }
