@@ -2558,6 +2558,13 @@ var CITY_ACT = {
   home: function(){
     /* on the start screen there is nothing to go home to yet */
     if(!S.started){ vPush("l_home", 1, "name"); show("start"); return; }
+    /* a drive that is still running is settled before he leaves it: the trip ends the way it would
+       have ended on its own, the result is shown and the coins are paid. Home again from the
+       result takes him into the house. This is the banner Home, which is the one he presses. */
+    if(typeof CAR !== "undefined" && CAR.active && !CAR.over && typeof carEnd === "function"){
+      carEnd(true, "done");
+      return;
+    }
     /* Home from the car: stop the car first, then go in, so nothing is left running */
     if(typeof CAR !== "undefined"){
       CAR.active = false;
