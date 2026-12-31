@@ -1514,13 +1514,13 @@ function stateWord(key){
     case "l_door_rr": return (S.car && S.car.doors && S.car.doors[3]) ? L("खुला है","open") : L("बंद है","shut");
     /* a seat says what is in it, every time: he cannot see whether anyone is sitting there */
     case "l_seat_front":
-      if(cur === "heli") return S.heli.pilotSeated ? L("पायलट बैठा है","pilot") : L("खाली है","empty");
+      if(cur === "heli" && S.heli) return S.heli.pilotSeated ? L("पायलट बैठा है","pilot") : L("खाली है","empty");
       return (S.car && S.car.paxIn && S.car.seat === "front") ? L("सवारी बैठी है","passenger") : L("खाली है","empty");
     case "l_seat_back":
-      if(cur === "heli") return S.heli.family ? L("सवारी बैठी है","passenger") : L("खाली है","empty");
+      if(cur === "heli" && S.heli) return S.heli.family ? L("सवारी बैठी है","passenger") : L("खाली है","empty");
       return (S.car && S.car.paxIn && S.car.seat === "back") ? L("सवारी बैठी है","passenger") : L("खाली है","empty");
-    case "l_heli_door_pilot": return S.heli.pilotDoor ? L("खुला है","open") : L("बंद है","shut");
-    case "l_heli_door_pax": return S.heli.paxDoor ? L("खुला है","open") : L("बंद है","shut");
+    case "l_heli_door_pilot": return (S.heli && S.heli.pilotDoor) ? L("खुला है","open") : L("बंद है","shut");
+    case "l_heli_door_pax": return (S.heli && S.heli.paxDoor) ? L("खुला है","open") : L("बंद है","shut");
     case "l_handbrake": return (S.car && S.car.handbrake) ? L("लगा है","on") : L("खुला है","off");
     default: return "";
   }
@@ -1747,6 +1747,8 @@ function render(){
 buildScreens();
 var saved = load();
 if(saved && saved.started){ S = saved; SET.lang = S.lang || "en"; }
+/* a first open has no city in it yet: fill every field before anything reads one */
+try{ if(typeof cityDefaults === "function") cityDefaults(); }catch(e){}
 applyLabels();
 show(saved && saved.started ? (ROOM_SCREEN[S.place] || "bedroom") : "start");
 document.getElementById("btnHome").addEventListener("click", function(ev){
