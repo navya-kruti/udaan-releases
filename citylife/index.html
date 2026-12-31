@@ -1571,6 +1571,7 @@ function applyLabels(){
 }
 
 /* ---------- what is on screen right now ---------- */
+var CAR_STAGE = 0;
 var PADVIS = {};      /* what the revolver pad in the driving screen offers right now */
 /* The guns are on the bonnet, and the bonnet is for a car that is running. Before the engine is
    started there is nothing for him to pick up there, which is what he asked for: a person cannot
@@ -1733,6 +1734,37 @@ function render(){
   /* said last, because two older entries above still answered for these two */
   visible.l_sleep = !!((cur === "bedroom" || cur === "hotel") && S.lying);
   visible.l_lie_down = !!((cur === "bedroom" || cur === "hotel") && S.awake && S.outOfBed && !S.lying);
+
+  /* ---------- the car's controls belong to the place he is in ----------
+     Standing at the car he has the lock and his own door, and nothing else. Once he is in his
+     seat, everything the inside of the car has is there at once: both doors, both seats, both
+     belts, the windows, the engine, the gear, the lot. Nothing is held back inside, and nothing
+     that belongs to the inside is on the screen while he is still outside. */
+  (function(){
+    if(!S.car) return;
+    var CAR_ALL = ["l_car_unlock", "l_car_lock", "l_open_door", "l_door_fr", "l_door_fl", "l_door_rl",
+                   "l_door_rr", "l_car_sit", "l_boot_load", "l_boot_lid", "l_car_drive", "l_car_race",
+                   "l_seat_front", "l_seat_back", "l_seatbelt", "l_handbrake", "l_gear",
+                   "l_car_windows", "l_car_lights", "l_bonnet", "l_rev_dash", "l_car_revolver",
+                   "l_leave_car", "l_driver", "l_driver_window", "l_win_fl", "l_win_fr",
+                   "l_win_rl", "l_win_rr"];
+    var i;
+    if(cur === "carhub"){
+      var locked = !!S.car.locked, seated = !!S.car.seated, doorOut = !!S.car.doorOpen;
+      var standing = {};
+      standing.l_car_unlock = locked;
+      standing.l_car_lock   = !locked;
+      standing.l_door_fr    = true;                       /* his own door, always his to touch */
+      standing.l_open_door  = !locked && !seated && !doorOut;
+      standing.l_car_sit    = !locked && !seated && doorOut;
+      for(i = 0; i < CAR_ALL.length; i++) visible[CAR_ALL[i]] = !!standing[CAR_ALL[i]];
+    } else if(cur === "carinside"){
+      for(i = 0; i < CAR_ALL.length; i++){
+        visible[CAR_ALL[i]] = !!S.car.seated && CAR_ALL[i] !== "l_open_door" && CAR_ALL[i] !== "l_car_sit";
+      }
+      visible.l_leave_car = true;
+    }
+  })();
   if(typeof drawStage === "function") drawStage();
   for(var act in BTN){
     var list = BTN[act];
@@ -2183,6 +2215,7 @@ function doorPress(i, nameKey){
 function windowPress(i){
   S.car.windows[i] = !S.car.windows[i];
   AU.sfx("windowmotor", 0.8);
+  try{ carLoops(); }catch(e){}     /* a window changes what he hears at once */
   vPush(S.car.windows[i] ? "g_win_open" : "g_win_shut");
   save();
 }
@@ -4099,7 +4132,7 @@ function carAct(a){
     return;
   }
   if(a === 'horn'){
-    if(want !== null && want !== 'horn'){ carWrong('Horn'); return; }
+    /* the horn is his at any time, for any reason or none: it is not gated on the step */
     carSfx('carHorn', 0.9);
     carSay('car_horn_word'); say(carText('car_horn_word'), false);
     if(want === 'horn'){ CAR.step++; carSayStep(); }
@@ -4254,6 +4287,14 @@ function carSetLoop(name, gain){
 }
 function carLoops(){
   if(!CAR.active){ carSilenceLoops(); return; }
+  /* the outside: the street's own ambience, heard from inside the car. A window open and it is
+     clearly there; all four shut and it drops to a muffled level. It is never switched off, so the
+     change is always a change of level, never a silence and a start. */
+  try{
+    var anyOpen = !!(S.car && S.car.windows && (S.car.windows[0] || S.car.windows[1] || S.car.windows[2] || S.car.windows[3]));
+    if(!AU.loops['streetamb']) loopStart('streetamb', anyOpen ? 0.10 : 0.03);
+    carSetLoop('streetamb', anyOpen ? 0.10 : 0.03);
+  }catch(e){}
   try{
     /* engine: the idle recording when standing, the running one when moving */
     if(CAR.on && CAR.speed > 0.5){
