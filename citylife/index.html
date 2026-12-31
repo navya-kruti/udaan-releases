@@ -2548,7 +2548,7 @@ var CITY_ACT = {
     vPush("l_home", 1, "name");
     enter("hall");
   },
-  walkcar: function(){ cityEnter("carhub"); },
+  walkcar: function(){ cityEnter(S.car && S.car.seated ? "carinside" : "carhub"); },
   modedrive: function(){
     CITY.mode = "drive";
     vPush(["g_st_next", "l_walk_car"], 1, "whatnow");
