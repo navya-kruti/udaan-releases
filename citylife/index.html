@@ -1162,6 +1162,16 @@ var CAR_SCREENS = { car:1, carrace:1, cardrive:1, carstart:1, carresult:1,
                     carhub:1, carinside:1, carcontrols:1, carcare:1, bonnet:1 };
 function show(name){
   if(SCREENS.indexOf(name) < 0) SCREENS.push(name);
+  /* an enemy in the air belongs to the air: leaving the helicopter clears it, so nothing is left
+     firing at him indoors and nothing is left hanging in a save */
+  if(cur === "heli" && name !== "heli"){
+    try{
+      if(typeof CITY !== "undefined" && CITY.air){
+        if(CITY.air.fireTimer){ clearTimeout(CITY.air.fireTimer); CITY.air.fireTimer = null; }
+        CITY.air = null;
+      }
+    }catch(e){}
+  }
   cur = name;
   var list = document.querySelectorAll("section.screen");
   for(var i=0;i<list.length;i++) list[i].classList.toggle("on", list[i].id === "s-" + name);
@@ -1865,6 +1875,8 @@ function enemyHit(){
   var here = CITY.air;
   here.fireTimer = setTimeout(function(){
     if(CITY.air !== here) return;
+    /* he only fires at him while he is up there himself */
+    if(!(S.heli && S.heli.air) || window.cur !== "heli") return;
     vPush("g_enemy_firing");
     save();
   }, 6000);
