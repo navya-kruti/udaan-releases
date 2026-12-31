@@ -496,7 +496,10 @@ var SCREEN_BUTTONS = {
   simshop:  ["l_sim_cheap","l_leave_shop","l_wallet","l_status"],
   roof:     ["l_helicopter","l_go_inside","l_wallet","l_phone","l_status"],
   police:   ["l_pay_police","l_go_inside","l_wallet","l_phone","l_status"],
-  heli:     ["l_heli_rotor","l_heli_belt","l_heli_door_pilot","l_heli_door_pax","l_heli_takeoff",
+  /* in his order: the pilot's door, the pilot's seat, the door shut, the passenger's door,
+     the passenger's seat, and only then the rotor */
+  heli:     ["l_heli_door_pilot","l_seat_front","l_heli_door_pax","l_seat_back",
+             "l_heli_rotor","l_heli_belt","l_heli_takeoff",
              "l_altitude","l_autopilot_on","l_autopilot_off",
              "l_missile","l_missile_load","l_bomb","l_bomb_load",
              "l_stairs_roof","l_wallet","l_phone","l_status"],
