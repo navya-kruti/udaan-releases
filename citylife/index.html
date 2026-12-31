@@ -310,7 +310,8 @@ function vPush(key, gain, tag, front){
   if(tag){
     for(var i=VQ.length-1;i>=0;i--) if(VQ[i].tag === tag) VQ.splice(i,1);
   }
-  var line = { seq: seq, gain: (gain == null ? 1 : gain), tag: tag || null, tok: ++vTok };
+  var line = { seq: seq, gain: (gain == null ? 1 : gain), tag: tag || null, tok: ++vTok,
+               gapAfter: (raw[0] === "g_st_next") ? 0 : -1 };
   if(front) VQ.unshift(line); else VQ.push(line);
   var words = raw.filter(function(k){ return !!LINES[k]; }).map(txt).join(" ");
   if(words) say(words, false);
@@ -328,7 +329,7 @@ function pump(){
     var line = VQ.shift();
     var i = 0, bufs = [];
     (function load(){
-      if(i >= line.seq.length){ playSeq(bufs, line.gain, step, line.seq); return; }
+      if(i >= line.seq.length){ playSeq(bufs, line.gain, step, line.seq, line.gapAfter); return; }
       var key = line.seq[i++], settled = false;
       var guard = setTimeout(function(){          // a clip that never decodes must not stop the game
         if(settled) return; settled = true; load();
@@ -340,14 +341,15 @@ function pump(){
     })();
   })();
 }
-function playSeq(bufs, gain, done, keys){
+function playSeq(bufs, gain, done, keys, gapAfter){
   if(!bufs.length){ done(); return; }
   AU.ensure();
   var ctx = AU.ctx, t = ctx.currentTime + 0.03, last = null;
   var g = ctx.createGain(); g.gain.value = (gain == null ? 1 : gain); g.connect(AU.master);
   for(var i=0;i<bufs.length;i++){
     var s = ctx.createBufferSource();
-    s.buffer = bufs[i]; s.connect(g); s.start(t); t += bufs[i].duration;
+    s.buffer = bufs[i]; s.connect(g); s.start(t);
+    t += bufs[i].duration + ((i === 0 && gapAfter === 0) ? 0.3 : 0);   /* a breath after "Next", not a run-on */
     last = s;
   }
   vPlaying = true; vStart = ctx.currentTime; vEnd = t;
@@ -1191,6 +1193,9 @@ function show(name){
 function onScreen(name){ /* the car module wraps this */ }
 function goHome(){
   if(!S.started){ show("start"); return; }   // nothing to go home to before the day starts
+  /* a drive that is still running is settled before he leaves it: the trip ends, the result is
+     shown and the coins are paid. Home again takes him home from there. */
+  if(typeof CAR !== "undefined" && CAR.active && !CAR.over){ carEnd(true, "done"); return; }
   enter("hall");
 }
 
@@ -3332,8 +3337,13 @@ if(typeof carAct === "function"){
   carAct = function(a){
     var before = (typeof CAR !== "undefined") ? CAR.step : -1;
     if(typeof CAR !== "undefined" && CAR.active && CAR.mode === "drive"){
-      if(a === "accel" && S.signal === "red"){ wrong("g_light_red"); return; }
-      if(a === "brake" && S.signal === "red"){ S.signal = "green"; vPush("g_light_green"); }
+      /* the light was already announced when it turned red: pressing Raftaar holds the car and
+         says the refusal once, not on every press */
+      if(a === "accel" && S.signal === "red"){
+        if(!S.lightSaid){ S.lightSaid = true; wrong("g_light_red"); }
+        return;
+      }
+      if(a === "brake" && S.signal === "red"){ S.signal = "green"; S.lightSaid = false; vPush("g_light_green"); }
       if(a === "accel" && S.traffic && CAR.lane === S.traffic.lane){
         vPush("g_traffic_hit");
         S.car.damage = Math.min(5, S.car.damage + 1);
@@ -3352,6 +3362,7 @@ if(typeof carAct === "function"){
         vPush(CAR.lane < 2 ? "g_traffic_left" : "g_traffic_right");
       }else if(Math.random() < 0.35){
         S.signal = "red";
+        S.lightSaid = true;      /* said as it turns red, so a press of Raftaar does not repeat it */
         vPush("g_light_red");
       }
     }
@@ -3374,7 +3385,15 @@ setInterval(function(){
       CITY.enemy = { range: r };
       vPush("g_combat_enemy");
       vPush(RANGE_SAY[r]);
-      vPush(["g_st_next", "l_bonnet"]);
+      /* no step prompt here: the guns are not on this screen, and a prompt he cannot press is a lie */
+      save(); render();
+    }
+    /* up in the air there is someone up there too, but only in the helicopter and only when he is flying */
+    if(!CITY.air && cur === "heli" && S.heli && S.heli.air && Math.random() < 0.02){
+      CITY.air = { above: true, hits: 0 };
+      vPush("g_enemy_heli");
+      vPush("g_enemy_above");
+      vPush(["g_st_next", "l_missile"]);
       save(); render();
     }
     /* whatever the switches say, the loops follow: this catches a change the module made itself */
@@ -3821,6 +3840,10 @@ function carWrong(what){
 function carTick(){
   if(!CAR.active || CAR.over) return;
   var dt = 0.1;
+  /* a red light holds the car: the words "stop" and the trip must agree */
+  if(CAR.mode === "drive" && S.signal === "red" && CAR.speed > 0){
+    CAR.speed = Math.max(0, CAR.speed - 0.5);
+  }
   if(CAR.on && CAR.speed > 0){
     CAR.dist += CAR.speed * dt;
   }
