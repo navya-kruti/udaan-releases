@@ -2382,13 +2382,14 @@ var CITY_ACT = {
     save(); render();
   },
   helidoorpilot: function(){
-    if(!S.heli.belt){ vPush(["g_st_next", "l_heli_belt"]); return; }
+    /* the door comes first: it is how the pilot gets to his seat at all */
     S.heli.pilotDoor = !S.heli.pilotDoor;
     AU.sfx(S.heli.pilotDoor ? "heli_door_open" : "heli_door_shut", 0.9);
     save(); render();
   },
   helidoorpax: function(){
-    if(!S.heli.belt){ vPush(["g_st_next", "l_heli_belt"]); return; }
+    if(!S.heli.pilotSeated){ vPush(["g_st_next", "l_seat_front"]); return; }
+    if(S.heli.pilotDoor){ vPush(["g_st_next", "l_heli_door_pilot"]); return; }
     S.heli.paxDoor = !S.heli.paxDoor;
     AU.sfx(S.heli.paxDoor ? "heli_door_open" : "heli_door_shut", 0.9);
     /* the door opens; the passenger is seated by his own press, not by a timer */
