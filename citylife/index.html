@@ -1622,7 +1622,7 @@ function render(){
     l_door_fr: !!(S.car && !S.car.locked && (cur === "carhub" || cur === "carinside" || cur === "carcontrols")),
     l_door_fl: !!(S.car && !S.car.locked && S.car.seated && (window.CITY && CITY.mode === "pax") && !S.car.paxIn),
     l_open_door:  !!(S.car && !S.car.locked && !S.car.seated && !S.car.doorOpen),
-    l_car_sit:    !!(S.car && S.car.doorOpen && !S.car.seated),
+    l_car_sit:    !!(S.car && S.car.doors[1] && !S.car.seated),
     l_seatbelt: !!(S.car && S.car.seated && !S.car.doors[1] && !S.car.belt),
     l_zip: !!(S.worn && S.worn.jacket && !S.worn.zip && cur === "cupboard"),
     l_trip_village: !!(cur === "bus" && window.CITY && CITY.paxWaiting),
@@ -1750,13 +1750,15 @@ function render(){
                    "l_win_rl", "l_win_rr"];
     var i;
     if(cur === "carhub"){
-      var locked = !!S.car.locked, seated = !!S.car.seated, doorOut = !!S.car.doorOpen;
+      var locked = !!S.car.locked, seated = !!S.car.seated, doorOut = !!S.car.doors[1];
       var standing = {};
       standing.l_car_unlock = locked;
       standing.l_car_lock   = !locked;
       standing.l_door_fr    = true;                       /* his own door, always his to touch */
       standing.l_open_door  = !locked && !seated && !doorOut;
       standing.l_car_sit    = !locked && !seated && doorOut;
+      standing.l_boot_load  = !locked;      /* the boot belongs to the car he has unlocked */
+      standing.l_boot_lid   = !locked;
       for(i = 0; i < CAR_ALL.length; i++) visible[CAR_ALL[i]] = !!standing[CAR_ALL[i]];
     } else if(cur === "carinside"){
       for(i = 0; i < CAR_ALL.length; i++){
@@ -2209,7 +2211,9 @@ function doorPress(i, nameKey){
   if(S.car.locked){ vPush(["g_st_next", "l_car_unlock"]); return; }
   S.car.doors[i] = !S.car.doors[i];
   AU.sfx(S.car.doors[i] ? "carDoorOpen" : "carDoorClose", 0.9);
-  vPush([nameKey, S.car.doors[i] ? "g_door_open" : "g_door_shut"]);
+  /* the button already says which door it is; the press says only what happened to it, so the
+     name and the state never run together into one sentence */
+  vPush(S.car.doors[i] ? "g_door_open" : "g_door_shut");
   save(); render();
 }
 function windowPress(i){
@@ -2636,13 +2640,14 @@ var CITY_ACT = {
     if(S.car.locked){ vPush(["g_st_next", "l_car_unlock"]); return; }
     if(S.car.seated){ vPush("g_in_car"); return; }
     S.car.doorOpen = true;
+    S.car.doors[1] = true;      /* the same door the door button moves: one state, one truth */
     AU.sfx("carHandle", 0.85);
     setTimeout(function(){ AU.sfx("carDoorOpen", 0.9); }, 320);
     vPush("car_in_handle");          /* "Press the handle. The door is opening." */
     save(); render();
   },
   carsit: function(){
-    if(!S.car.doorOpen){ vPush(["g_st_next", "l_open_door"]); return; }
+    if(!S.car.doors[1]){ vPush(["g_st_next", "l_open_door"]); return; }   /* the door itself, one truth */
     S.car.seated = true;
     S.car.doors[1] = true;                       /* his own door stays open until he shuts it */
     cityEnter("carinside");
