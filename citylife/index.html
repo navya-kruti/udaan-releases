@@ -1623,9 +1623,9 @@ function render(){
     /* the pilot door starts the sequence: seat the pilot, shut his door, then the passenger
        door, then seat the passenger, and only then is there a rotor to start */
     l_heli_door_pilot:  !!(cur === "heli" && !S.heli.rotor && (!S.heli.pilotSeated || S.heli.pilotDoor)),
-    l_seat_front:       !!(cur === "heli" && S.heli.pilotDoor && !S.heli.pilotSeated),
+    l_seat_front:       !!(cur === "heli" && (S.heli.pilotDoor || S.heli.pilotSeated)),
     l_heli_door_pax:    !!(cur === "heli" && !S.heli.rotor && S.heli.pilotSeated && !S.heli.pilotDoor),
-    l_seat_back:        !!(cur === "heli" && S.heli.paxDoor && !S.heli.family),
+    l_seat_back:        !!(cur === "heli" && (S.heli.paxDoor || S.heli.family)),
     l_heli_rotor:       !!(cur === "heli" && !S.heli.rotor && S.heli.pilotSeated && S.heli.family && !S.heli.pilotDoor && !S.heli.paxDoor),
     /* the take-off is his press, and only when everyone is aboard and the doors are shut */
     l_heli_takeoff:     !!(cur === "heli" && S.heli.rotor && S.heli.belt && S.heli.family && !S.heli.paxDoor && !S.heli.air),
@@ -1695,8 +1695,8 @@ function render(){
     l_boot_load: !!(S.car && !S.car.luggage && (cur === "carhub")),
     l_boot_lid:  !!(S.car && (cur === "carhub")),
     /* the same two seats in the helicopter: the pilot's in front, the passenger's behind */
-    l_seat_front: !!(S.car && S.car.seated) || !!(cur === "heli" && S.heli.pilotDoor && !S.heli.pilotSeated),
-    l_seat_back:  !!(S.car && S.car.seated) || !!(cur === "heli" && S.heli.paxDoor && !S.heli.family),
+    l_seat_front: !!(S.car && S.car.seated) || !!(cur === "heli" && (S.heli.pilotDoor || S.heli.pilotSeated)),
+    l_seat_back:  !!(S.car && S.car.seated) || !!(cur === "heli" && (S.heli.paxDoor || S.heli.family)),
     l_door_rl: !!(S.car && !S.car.locked), l_door_rr: !!(S.car && !S.car.locked),
     l_rev_dash: !!(S.car && S.car.seated && S.rev && S.rev.inHand && !S.rev.dash),
     /* the revolver's own words belong to the revolver alone */
