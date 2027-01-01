@@ -516,7 +516,7 @@ var SCREEN_BUTTONS = {
   wallet:   ["l_wallet_out","l_wallet_open","l_wallet_give","l_wallet_close","l_go_inside","l_status"],
   carhub:   ["l_car_unlock","l_car_lock","l_driver","l_open_door","l_door_fl","l_door_fr","l_door_rl","l_door_rr",
              "l_boot_load","l_boot_lid","l_car_sit","l_leave_car","l_go_inside","l_wallet","l_phone","l_status"],
-  carinside:["l_door_fr","l_door_fl","l_seat_front","l_seat_back","l_driver","l_seatbelt","l_handbrake","l_gear",
+  carinside:["car_horn_word","l_door_fr","l_door_fl","l_seat_front","l_seat_back","l_driver","l_seatbelt","l_handbrake","l_gear",
              "l_rev_dash","l_car_windows","l_car_lights","l_car_unlock","l_car_lock","l_car_revolver",
              "l_bonnet","l_car_drive","l_car_race","l_leave_car","l_wallet","l_phone","l_status"],
   carcare:  ["l_driver_window","l_win_fl","l_win_fr","l_win_rl","l_win_rr","l_leave_car","l_phone","l_status"],
@@ -593,6 +593,7 @@ var CONTROL_TO_ACT = {
   l_boot_load:"bootload", l_boot_lid:"bootlid", l_seat_front:"seatfront", l_seat_back:"seatback",
   l_door_fl:"door0", l_door_fr:"door1", l_door_rl:"door2", l_door_rr:"door3",
   l_gear:"gear", l_handbrake:"handbrake", l_call_mum:"callmum", l_call_family:"callfamily",
+  car_horn_word:"horn",
   l_rev_pick:"revpick", l_rev_put:"revput", l_rev_load:"revload",
   l_rev_aim:"revaim", l_rev_fire:"revfire", l_rev_take:"revtake"
 };
@@ -2717,15 +2718,21 @@ var CITY_ACT = {
   pickmachine: function(){ pickGun("machine"); },
   pickrevolver: function(){ pickGun("revolver"); },
   bootload: function(){
-    if(S.car.luggage){ vPush("g_fuel_free"); return; }   /* the boot already has it */
+    /* there is no recorded sentence for "the bag is in", so it says the next true thing with
+       the page's own recording rather than a line that belongs to something else */
+    if(S.car.luggage){ vPush("l_boot_load"); return; }    /* already in: the label says so, and nothing lies */
     S.car.luggage = true; S.car.bootOpen = true;
     AU.sfx("boot_luggage", 0.9);                          /* the bag goes in */
-    setTimeout(function(){ AU.sfx("boot_lid", 0.9); S.car.bootOpen = false; save(); }, 2300);
+    setTimeout(function(){ AU.sfx("boot_lid", 0.9); S.car.bootOpen = false; save(); render(); }, 2300);
+    vPush(["g_st_next", "l_boot_lid"]);                   /* the bag is in; the next thing is the lid */
     save(); render();
   },
   bootlid: function(){
-    S.car.bootOpen = !S.car.bootOpen;
-    AU.sfx(S.car.bootOpen ? "boot_lid" : "boot_lid", 0.85);
+    /* it is the shut control: it shuts, and it never opens the boot it is named after */
+    if(!S.car.bootOpen){ vPush("l_boot_lid"); save(); render(); return; }   /* already shut, and it says so */
+    S.car.bootOpen = false;
+    AU.sfx("boot_lid", 0.85);
+    vPush("l_boot_lid");
     save(); render();
   },
   seatfront: function(){
@@ -4081,7 +4088,7 @@ function carRain(on){
 
 /* ---------- the controls ---------- */
 function carAct(a){
-  if(!CAR.active && a !== 'status' && a !== 'radio'){
+  if(!CAR.active && a !== 'status' && a !== 'radio' && a !== 'horn'){   /* the horn is his any time */
     /* nothing running yet: it still answers */
     carSay('car_wrong_1');
     say(L('Pehle race ya trip shuru karo.','Start a race or a trip first.'), false);
@@ -4146,8 +4153,8 @@ function carAct(a){
   if(a === 'indl' || a === 'indr'){
     CAR.ind = (CAR.ind === ((a === 'indl') ? 'L' : 'R')) ? null : ((a === 'indl') ? 'L' : 'R');
     carLoops();
-    carSay(a === 'indl' ? 'car_ind_left' : 'car_ind_right');
-    say(carText(a === 'indl' ? 'car_ind_left' : 'car_ind_right'), false);
+    /* no recorded line exists for an indicator going off, so it says nothing rather than "on" */
+    if(CAR.ind) { carSay(a === 'indl' ? 'car_ind_left' : 'car_ind_right'); say(carText(a === 'indl' ? 'car_ind_left' : 'car_ind_right'), false); }
     return;
   }
   if(a === 'wipers'){
